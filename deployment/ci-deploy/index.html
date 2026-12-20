@@ -2267,10 +2267,12 @@ the <code>gh-pages</code> branch (e.g. via GitHub Pages).</p>
 </code></pre></div>
 </li>
 </ol>
-<p>The update scripts run <code>git pull</code>, build a new image from the <code>Containerfile</code>,
-test migrations against the new image, swap containers, health-check, and
-roll back automatically on failure. There is no push-to-main trigger for
-application deploys — the scripts must be run manually on the server.</p>
+<p>The update scripts sync the checkout to <code>origin/main</code> (<code>scripts/sync_repo.sh</code>:
+fetch + reset --hard with a recovery ref), build a new image from the
+<code>Containerfile</code>, test migrations against the new image, swap containers,
+health-check, and roll back automatically on failure. There is no
+push-to-main trigger for application deploys — the scripts must be run
+manually on the server.</p>
 <p>See <a href="../">Deployment Overview</a> for the complete script reference, rollback
 commands (<code>./scripts/manage.sh rollback</code> / <code>rollback-to</code>), and environment file
 setup.</p>

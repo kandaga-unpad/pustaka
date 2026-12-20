@@ -5294,7 +5294,7 @@ update scripts; this page summarizes the same information.</p>
 <h2 id="overview">Overview<a class="headerlink" href="#overview" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>flowchart LR
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    A[Commit &amp; push to git] --&gt; B[./scripts/update_simple.sh&lt;br/&gt;or update_full.sh on server]
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    B --&gt; C[git pull]
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    B --&gt; C[Sync to origin/main&lt;br/&gt;fetch + reset, scripts/sync_repo.sh]
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    C --&gt; D[podman build -f Containerfile]
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    D --&gt; E[Run migrations on new image&lt;br/&gt;Voile.Release.migrate]
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    E --&gt; F[Swap app container]
@@ -5302,9 +5302,11 @@ update scripts; this page summarizes the same information.</p>
 <a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    G -- pass --&gt; H[Tag new image as voile:latest]
 <a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    G -- fail --&gt; I[Automatic rollback&lt;br/&gt;to voile:backup]
 </code></pre></div>
-<p>The update scripts pull the latest code with <code>git pull</code> when you <strong>run</strong> them;
-there is no push-to-main trigger for application deploys. The workflow is:
-commit and push your changes, then run an update script on the server.</p>
+<p>The update scripts sync the checkout to <code>origin/main</code> with
+<code>scripts/sync_repo.sh</code> (fetch + reset --hard, recovery ref recorded first)
+when you <strong>run</strong> them; there is no push-to-main trigger for application
+deploys. The workflow is: make changes on the dev machine, push them with
+<code>scripts/git_upstream.sh</code>, then run an update script on the server.</p>
 <h2 id="scripts-reference">Scripts Reference<a class="headerlink" href="#scripts-reference" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -5329,6 +5331,10 @@ commit and push your changes, then run an update script on the server.</p>
 <tr>
 <td><code>scripts/update_full.sh</code></td>
 <td>Safe update + database backup (<code>pg_dump</code>) before touching anything</td>
+</tr>
+<tr>
+<td><code>scripts/sync_repo.sh</code></td>
+<td>Safe checkout sync to <code>origin/main</code> (fetch + reset --hard with recovery refs); called by the update scripts</td>
 </tr>
 <tr>
 <td><code>scripts/manage.sh</code></td>
@@ -5381,7 +5387,7 @@ dumps the database first:</p>
 <td>✔</td>
 </tr>
 <tr>
-<td>2. <code>git pull</code></td>
+<td>2. Sync to <code>origin/main</code> (<code>scripts/sync_repo.sh</code>)</td>
 <td>✔</td>
 <td>✔</td>
 </tr>
@@ -5423,9 +5429,12 @@ previous version again. Migrations are therefore tested against the new image
 with the old version still running, giving effectively zero-downtime updates
 for well-behaved migrations.</p>
 <div class="admonition warning">
-<p class="admonition-title">Commit before updating</p>
-<p>The update scripts run <code>git pull</code>, so <strong>commit and push your changes
-before running them</strong> on the server.</p>
+<p class="admonition-title">Keep the server checkout clean</p>
+<p>The sync (<code>scripts/sync_repo.sh</code>) <strong>refuses to run</strong> with uncommitted
+tracked changes. Make code changes on the dev machine and push them via
+<code>scripts/git_upstream.sh</code>; never edit code directly on the server.
+Untracked files (<code>.env.prod</code> etc.) are left untouched, and each reset is
+recorded in a <code>refs/voile-preupdate/*</code> recovery ref.</p>
 </div>
 <h3 id="day-to-day-management-managesh">Day-to-day management — <code>manage.sh</code><a class="headerlink" href="#day-to-day-management-managesh" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>./scripts/manage.sh status      # pod and container status
