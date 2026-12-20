@@ -43,10 +43,12 @@ To deploy or update the application itself:
     ./scripts/deploy.sh          # or ./scripts/deploy_background.sh bg
     ```
 
-The update scripts run `git pull`, build a new image from the `Containerfile`,
-test migrations against the new image, swap containers, health-check, and
-roll back automatically on failure. There is no push-to-main trigger for
-application deploys — the scripts must be run manually on the server.
+The update scripts sync the checkout to `origin/main` (`scripts/sync_repo.sh`:
+fetch + reset --hard with a recovery ref), build a new image from the
+`Containerfile`, test migrations against the new image, swap containers,
+health-check, and roll back automatically on failure. There is no
+push-to-main trigger for application deploys — the scripts must be run
+manually on the server.
 
 See [Deployment Overview](index.md) for the complete script reference, rollback
 commands (`./scripts/manage.sh rollback` / `rollback-to`), and environment file

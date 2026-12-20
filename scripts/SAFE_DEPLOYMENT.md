@@ -134,14 +134,17 @@ Run `deploy.sh` first to set up the pod and containers:
 ./scripts/deploy.sh
 ```
 
-### Commit Changes Before Update
+### Keep the Server Checkout Clean
 
-The scripts use `git pull`, so **you must commit and push changes** before updating:
-```bash
-git add .
-git commit -m "Your changes"
-git push
-```
+The update scripts sync the checkout to `origin/main` via
+`scripts/sync_repo.sh` (fetch + reset --hard, with a recovery ref recorded
+before each reset). Because the fork sync (`scripts/git_upstream.sh`) rewrites
+`origin/main` on every update, a plain `git pull` can never fast-forward.
+
+The sync **refuses to run** if the working tree has uncommitted tracked
+changes, so make all code changes on your dev machine and push them through
+`scripts/git_upstream.sh` — never edit code directly on the server. Untracked
+files (like `.env.prod`) are left untouched.
 
 ### Cleanup Old Backups
 

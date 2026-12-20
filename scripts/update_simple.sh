@@ -133,9 +133,9 @@ else
     print_warning "No voile:latest image found. This might be the first deployment."
 fi
 
-# Step 2: Pull latest code
-print_step "2/7: Pulling latest changes..."
-git pull
+# Step 2: Sync to origin/main (safe fetch + reset, see scripts/sync_repo.sh)
+print_step "2/7: Syncing to origin/main..."
+"$SCRIPT_DIR/sync_repo.sh"
 
 # Step 3: Build new image with timestamp tag (not overwriting latest yet)
 print_step "3/7: Building new image..."

@@ -18,7 +18,7 @@ deploys this documentation site. See [CI & Manual Deployment](ci-deploy.md).
 ```mermaid
 flowchart LR
     A[Commit & push to git] --> B[./scripts/update_simple.sh<br/>or update_full.sh on server]
-    B --> C[git pull]
+    B --> C[Sync to origin/main<br/>fetch + reset, scripts/sync_repo.sh]
     C --> D[podman build -f Containerfile]
     D --> E[Run migrations on new image<br/>Voile.Release.migrate]
     E --> F[Swap app container]
@@ -27,9 +27,11 @@ flowchart LR
     G -- fail --> I[Automatic rollback<br/>to voile:backup]
 ```
 
-The update scripts pull the latest code with `git pull` when you **run** them;
-there is no push-to-main trigger for application deploys. The workflow is:
-commit and push your changes, then run an update script on the server.
+The update scripts sync the checkout to `origin/main` with
+`scripts/sync_repo.sh` (fetch + reset --hard, recovery ref recorded first)
+when you **run** them; there is no push-to-main trigger for application
+deploys. The workflow is: make changes on the dev machine, push them with
+`scripts/git_upstream.sh`, then run an update script on the server.
 
 ## Scripts Reference
 
@@ -39,6 +41,7 @@ commit and push your changes, then run an update script on the server.
 | `scripts/deploy_background.sh` | Same as `deploy.sh` but runs under `nohup` so it survives a disconnect (also runs seeds and data import) |
 | `scripts/update_simple.sh` | Safe update with automatic rollback |
 | `scripts/update_full.sh` | Safe update + database backup (`pg_dump`) before touching anything |
+| `scripts/sync_repo.sh` | Safe checkout sync to `origin/main` (fetch + reset --hard with recovery refs); called by the update scripts |
 | `scripts/manage.sh` | Day-to-day management: status, logs, restart, shells, migrations, seeds, imports, DB backup/restore, rollback |
 | `scripts/cleanup.sh` | Remove the whole deployment |
 
@@ -74,7 +77,7 @@ dumps the database first:
 | Step | `update_simple.sh` | `update_full.sh` |
 |------|--------------------|------------------|
 | 1. Back up current image (`voile:latest` → `voile:backup`) | ✔ | ✔ |
-| 2. `git pull` | ✔ | ✔ |
+| 2. Sync to `origin/main` (`scripts/sync_repo.sh`) | ✔ | ✔ |
 | 3. Database backup to `/data/voile/backups/*.sql` | — | ✔ |
 | 4. Build new image as `voile:new-<timestamp>` (not `latest`) | ✔ | ✔ |
 | 5. Run migrations **on the new image** while the old container keeps serving | ✔ | ✔ |
@@ -88,10 +91,13 @@ previous version again. Migrations are therefore tested against the new image
 with the old version still running, giving effectively zero-downtime updates
 for well-behaved migrations.
 
-!!! warning "Commit before updating"
+!!! warning "Keep the server checkout clean"
 
-    The update scripts run `git pull`, so **commit and push your changes
-    before running them** on the server.
+    The sync (`scripts/sync_repo.sh`) **refuses to run** with uncommitted
+    tracked changes. Make code changes on the dev machine and push them via
+    `scripts/git_upstream.sh`; never edit code directly on the server.
+    Untracked files (`.env.prod` etc.) are left untouched, and each reset is
+    recorded in a `refs/voile-preupdate/*` recovery ref.
 
 ### Day-to-day management — `manage.sh`
 
