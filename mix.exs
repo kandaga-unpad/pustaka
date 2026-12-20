@@ -123,8 +123,8 @@ defmodule Voile.MixProject do
       {:telemetry_poller, "~> 1.0"},
       {:tzdata, "~> 1.1"},
       {:xml_builder, "~> 2.2"},
-      # Local plugins — path deps for dev/test only.
-      {:voile_locker_luggage, path: "../voile_plugin/voile_locker_luggage", only: [:dev, :test]},
+      # Dedicated plugin, fetched from hex.pm
+      {:voile_locker_luggage, "~> 0.2.2"},
 
       # OpenTelemetry for Monitoring
       {:opentelemetry, "~> 1.7"},
